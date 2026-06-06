@@ -1,0 +1,1261 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Novel OS</title>
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+
+/* ===== Themes ===== */
+body.light{
+  --bg:#f5f1eb;--card:#fff;--panel:#faf8f5;
+  --text:#2c2416;--text2:#6b5e4f;--text3:#9a8c7a;
+  --border:#e0d5c7;--border-light:#ede4d8;
+  --accent:#8b5e3c;--accent-hover:#6e4829;--accent-light:#c4a882;
+  --green:#5a8f3c;--red:#c0392b;--blue:#4a7bab;--gold:#b8860b;
+  --overlay:rgba(0,0,0,0.4);
+  --shadow:0 2px 12px rgba(0,0,0,0.06);
+  --shadow-lg:0 8px 32px rgba(0,0,0,0.1);
+  --reader-bg:#faf8f5;
+}
+body.sepia{
+  --bg:#e8dcc8;--card:#f2e8d5;--panel:#efe3ce;
+  --text:#3d2b1f;--text2:#5c4a3a;--text3:#8a7560;
+  --border:#d4c4a8;--border-light:#e0d2b8;
+  --accent:#8b4513;--accent-hover:#6b3410;--accent-light:#c4a265;
+  --green:#4a7a2e;--red:#a83232;--blue:#3a5a8a;--gold:#996515;
+  --overlay:rgba(0,0,0,0.4);
+  --shadow:0 2px 12px rgba(0,0,0,0.06);
+  --shadow-lg:0 8px 32px rgba(0,0,0,0.1);
+  --reader-bg:#efe3ce;
+}
+body.dark{
+  --bg:#1a1a2e;--card:#16213e;--panel:#1a1a3e;
+  --text:#d4c5a9;--text2:#a09080;--text3:#706050;
+  --border:#2a2a4a;--border-light:#222244;
+  --accent:#c9a96e;--accent-hover:#dbb87e;--accent-light:#8a7050;
+  --green:#5a9e4a;--red:#d44a4a;--blue:#5a8aba;--gold:#daa520;
+  --overlay:rgba(0,0,0,0.6);
+  --shadow:0 2px 12px rgba(0,0,0,0.2);
+  --shadow-lg:0 8px 32px rgba(0,0,0,0.3);
+  --reader-bg:#1a1a3e;
+}
+
+body{
+  font-family:'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;
+  background:var(--bg);color:var(--text);
+  min-height:100vh;transition:background .3s,color .3s;
+}
+.hidden{display:none!important}
+
+/* ===== Layout ===== */
+.app{display:flex;height:100vh;overflow:hidden}
+
+/* ===== Left Panel: TOC ===== */
+.panel-left{
+  width:260px;min-width:260px;
+  background:var(--panel);border-right:1px solid var(--border);
+  display:flex;flex-direction:column;
+  transition:background .3s,border-color .3s;
+}
+.panel-left-header{
+  padding:0;border-bottom:1px solid var(--border);
+  display:flex;flex-direction:column;
+  transition:border-color .3s;
+}
+.panel-left-titlebar{
+  padding:10px 16px;display:flex;align-items:center;gap:8px;
+}
+.panel-left-titlebar h2{
+  font-size:14px;font-weight:600;flex:1;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.panel-left-badge{
+  font-size:10px;padding:2px 8px;border-radius:10px;
+  background:var(--accent);color:#fff;
+}
+
+.toc-list{flex:1;overflow-y:auto;padding:4px 0}
+.toc-list::-webkit-scrollbar{width:4px}
+.toc-list::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+
+.toc-item{
+  padding:9px 16px;cursor:pointer;font-size:13px;
+  border-left:3px solid transparent;
+  transition:all .12s;display:flex;align-items:center;gap:8px;
+}
+.toc-item:hover{background:var(--bg)}
+.toc-item.active{
+  background:var(--bg);border-left-color:var(--accent);
+  font-weight:600;color:var(--accent);
+}
+.toc-num{font-size:11px;color:var(--text3);min-width:30px}
+.toc-title{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}
+
+.toc-empty{padding:30px 16px;text-align:center;color:var(--text3);font-size:13px}
+
+/* ===== Middle Panel: Content ===== */
+.panel-middle{
+  flex:1;display:flex;flex-direction:column;
+  min-width:0;overflow:hidden;
+}
+.middle-topbar{
+  padding:10px 20px;border-bottom:1px solid var(--border);
+  background:var(--card);display:flex;align-items:center;gap:10px;
+  flex-wrap:wrap;transition:background .3s,border-color .3s;
+}
+.middle-topbar .novel-title{
+  font-size:15px;font-weight:600;flex:1;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.middle-topbar .progress-tag{
+  font-size:12px;color:var(--text3);white-space:nowrap;
+}
+.middle-content{
+  flex:1;overflow-y:auto;background:var(--reader-bg);
+  transition:background .3s;
+}
+.middle-content::-webkit-scrollbar{width:6px}
+.middle-content::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+
+.reader-area{
+  max-width:700px;margin:0 auto;padding:36px 32px 32px;
+  font-family:'Noto Serif SC','Source Han Serif SC','STSong','SimSun','KaiTi',serif;
+}
+.chapter-header{margin-bottom:28px;text-align:center}
+.chapter-header .ch-label{
+  font-size:13px;color:var(--text3);letter-spacing:2px;margin-bottom:6px;
+}
+.chapter-header h2{font-size:22px;font-weight:700}
+.chapter-body{font-size:18px;line-height:2.1;white-space:pre-wrap}
+.chapter-body p{margin-bottom:1.1em;text-indent:2em}
+
+/* Pagination */
+.pagination{
+  display:flex;align-items:center;justify-content:center;gap:12px;
+  padding:20px 0 40px;max-width:700px;margin:0 auto;
+}
+.pagination .page-btn{
+  padding:6px 16px;border-radius:6px;border:1px solid var(--border);
+  background:var(--card);color:var(--text);cursor:pointer;
+  font-size:13px;transition:all .15s;
+}
+.pagination .page-btn:hover:not(:disabled){background:var(--accent);color:#fff;border-color:var(--accent)}
+.pagination .page-btn:disabled{opacity:.3;cursor:not-allowed}
+.pagination .page-info{font-size:13px;color:var(--text3);min-width:80px;text-align:center}
+
+.reader-placeholder{
+  display:flex;align-items:center;justify-content:center;
+  height:100%;color:var(--text3);font-size:15px;flex-direction:column;gap:12px;
+}
+
+/* ===== Buttons ===== */
+.btn{
+  padding:8px 18px;border-radius:6px;border:none;cursor:pointer;
+  font-size:13px;font-weight:600;font-family:inherit;
+  transition:all .15s;display:inline-flex;align-items:center;gap:6px;
+  white-space:nowrap;
+}
+.btn-primary{background:var(--accent);color:#fff}
+.btn-primary:hover{background:var(--accent-hover)}
+.btn-outline{background:transparent;border:1.5px solid var(--accent);color:var(--accent)}
+.btn-outline:hover{background:var(--accent);color:#fff}
+.btn-ghost{background:transparent;color:var(--text2);border:none}
+.btn-ghost:hover{background:rgba(128,128,128,0.1)}
+.btn-danger{background:var(--red);color:#fff;border:1px solid var(--red)}
+.btn-danger:hover{opacity:.85}
+.btn-sm{padding:4px 10px;font-size:12px}
+.btn-xs{padding:2px 8px;font-size:11px}
+.btn:disabled{opacity:.4;cursor:not-allowed;pointer-events:none}
+
+/* ===== Modal ===== */
+.modal-overlay{
+  position:fixed;inset:0;background:var(--overlay);z-index:100;
+  display:flex;align-items:center;justify-content:center;
+}
+.modal{
+  background:var(--card);border-radius:12px;width:440px;max-width:92vw;
+  box-shadow:var(--shadow-lg);overflow:hidden;
+  transition:background .3s;
+}
+.modal-header{
+  padding:18px 22px;border-bottom:1px solid var(--border);
+  font-size:16px;font-weight:600;transition:border-color .3s;
+}
+.modal-body{padding:22px}
+.modal-footer{
+  padding:14px 22px;border-top:1px solid var(--border);
+  display:flex;justify-content:flex-end;gap:10px;transition:border-color .3s;
+}
+.form-group{margin-bottom:16px}
+.form-group label{display:block;font-size:13px;font-weight:500;color:var(--text2);margin-bottom:5px}
+.form-group input,.form-group textarea{
+  width:100%;padding:10px 12px;border-radius:6px;
+  border:1px solid var(--border);background:var(--bg);color:var(--text);
+  font-size:14px;font-family:inherit;transition:all .15s;
+}
+.form-group input:focus,.form-group textarea:focus{
+  outline:none;border-color:var(--accent);
+}
+.form-group textarea{min-height:80px;resize:vertical}
+
+/* ===== Card Draw ===== */
+.card-draw-btn{
+  position:fixed;bottom:16px;right:16px;z-index:50;
+  width:44px;height:44px;border-radius:50%;
+  background:linear-gradient(135deg,var(--gold),var(--accent));
+  border:none;cursor:pointer;font-size:20px;color:#fff;
+  box-shadow:0 4px 16px rgba(0,0,0,0.2);
+  display:flex;align-items:center;justify-content:center;
+  transition:all .2s;
+}
+.card-draw-btn:hover{transform:scale(1.1);box-shadow:0 6px 24px rgba(0,0,0,0.3)}
+.card-draw-btn:active{transform:scale(.95)}
+
+.card-draw-overlay{
+  position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:150;
+  display:flex;align-items:center;justify-content:center;
+}
+.card-draw-card{
+  width:280px;height:380px;perspective:800px;cursor:pointer;
+}
+.card-inner{
+  width:100%;height:100%;position:relative;
+  transform-style:preserve-3d;transition:transform .6s;
+}
+.card-inner.flipped{transform:rotateY(180deg)}
+.card-front,.card-back{
+  position:absolute;inset:0;backface-visibility:hidden;
+  border-radius:16px;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+  padding:24px;text-align:center;
+}
+.card-front{
+  background:linear-gradient(135deg,#1a1a2e,#16213e,#0f3460);
+  border:2px solid var(--gold);color:#fff;
+}
+.card-front .card-icon{font-size:48px;margin-bottom:12px}
+.card-front .card-hint{font-size:13px;color:rgba(255,255,255,0.6)}
+.card-back{
+  background:linear-gradient(135deg,var(--card),var(--panel));
+  border:2px solid var(--accent);color:var(--text);
+  transform:rotateY(180deg);
+}
+.card-back .card-type{font-size:11px;color:var(--accent);letter-spacing:2px;margin-bottom:8px;text-transform:uppercase}
+.card-back .card-name{font-size:22px;font-weight:700;margin-bottom:8px;color:var(--accent)}
+.card-back .card-desc{font-size:13px;color:var(--text2);line-height:1.6}
+.card-close{position:absolute;top:12px;right:16px;font-size:20px;cursor:pointer;color:var(--text3)}
+
+/* ===== Card Draw Panel ===== */
+.cdp-panel{
+  background:var(--card);border-radius:12px;width:560px;max-width:94vw;
+  max-height:85vh;overflow:hidden;display:flex;flex-direction:column;
+  box-shadow:var(--shadow-lg);transition:background .3s;
+}
+.cdp-header{
+  padding:14px 18px;border-bottom:1px solid var(--border);
+  font-size:16px;font-weight:600;display:flex;align-items:center;justify-content:space-between;
+  transition:border-color .3s;
+}
+.cdp-tabs{display:flex;border-bottom:1px solid var(--border);transition:border-color .3s}
+.cdp-tab{
+  flex:1;padding:10px 8px;font-size:12px;cursor:pointer;
+  text-align:center;border-bottom:2px solid transparent;
+  color:var(--text3);transition:all .12s;
+}
+.cdp-tab:hover{color:var(--text)}
+.cdp-tab.active{color:var(--accent);border-bottom-color:var(--accent);font-weight:600}
+.cdp-content{flex:1;overflow-y:auto;padding:16px}
+.cdp-content::-webkit-scrollbar{width:4px}
+.cdp-content::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+.cdp-draw-section{display:flex;flex-direction:column;gap:10px}
+.cdp-draw-type{
+  display:flex;align-items:center;gap:12px;padding:12px;
+  background:var(--panel);border-radius:8px;border:1px solid var(--border-light);
+  transition:background .3s,border-color .3s;
+}
+.cdp-draw-type-label{font-size:14px;font-weight:600;color:var(--accent);min-width:50px}
+.cdp-draw-type-desc{flex:1;font-size:12px;color:var(--text3)}
+.cdp-result{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px}
+.cdp-card{
+  width:140px;padding:10px;border-radius:8px;border:1px solid var(--border);
+  background:var(--panel);cursor:pointer;transition:all .15s;
+  position:relative;overflow:hidden;
+}
+.cdp-card:hover{transform:translateY(-2px);box-shadow:var(--shadow)}
+.cdp-card .cdp-card-rarity{
+  position:absolute;top:0;right:0;font-size:9px;padding:2px 6px;
+  border-radius:0 8px 0 6px;color:#fff;font-weight:600;
+}
+.cdp-card .cdp-card-icon{font-size:20px;margin-bottom:4px}
+.cdp-card .cdp-card-name{font-size:13px;font-weight:600;margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cdp-card .cdp-card-desc{font-size:10px;color:var(--text3);line-height:1.4}
+.cdp-card .cdp-card-type{font-size:9px;color:var(--text2);margin-bottom:4px}
+.cdp-inventory{display:flex;flex-wrap:wrap;gap:10px}
+.cdp-empty{text-align:center;padding:40px;color:var(--text3);font-size:14px}
+
+/* Card detail modal */
+.card-detail-overlay{
+  position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:160;
+  display:flex;align-items:center;justify-content:center;
+}
+.card-detail-card{
+  width:300px;padding:24px;border-radius:16px;background:var(--card);
+  box-shadow:0 8px 40px rgba(0,0,0,0.3);position:relative;
+  transition:background .3s;
+}
+.card-detail-rarity{font-size:12px;font-weight:600;margin-bottom:8px}
+.card-detail-name{font-size:22px;font-weight:700;margin-bottom:6px}
+.card-detail-type{font-size:11px;color:var(--text2);margin-bottom:12px;letter-spacing:1px}
+.card-detail-desc{font-size:14px;color:var(--text2);line-height:1.7;margin-bottom:12px}
+.card-detail-list{font-size:12px;color:var(--text3);line-height:1.8}
+.card-detail-list li{margin-left:16px}
+.card-detail-close{position:absolute;top:12px;right:16px;font-size:20px;cursor:pointer;color:var(--text3);background:none;border:none}
+.card-detail-close:hover{color:var(--text)}
+
+/* ===== Card Flip ===== */
+.theme-toggle{
+  position:fixed;bottom:140px;right:16px;z-index:50;
+  width:36px;height:36px;border-radius:50%;
+  background:var(--card);border:1px solid var(--border);
+  cursor:pointer;font-size:14px;display:flex;
+  align-items:center;justify-content:center;
+  box-shadow:var(--shadow);
+  transition:all .15s;
+}
+.theme-toggle:hover{transform:scale(1.1)}
+
+/* ===== Toast ===== */
+.toast{
+  position:fixed;top:20px;left:50%;transform:translateX(-50%);
+  z-index:200;padding:10px 24px;border-radius:6px;
+  font-size:13px;font-weight:500;animation:fadeIn .3s;
+}
+.toast.ok{background:#e8f5e9;color:#2e7d32;border:1px solid #a5d6a7}
+.toast.err{background:#ffebee;color:#c62828;border:1px solid #ef9a9a}
+.toast.info{background:#e3f2fd;color:#1565c0;border:1px solid #90caf9}
+@keyframes fadeIn{from{opacity:0;transform:translateX(-50%) translateY(-10px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}
+
+/* ===== Spinner ===== */
+.spinner{
+  display:inline-block;width:18px;height:18px;
+  border:2px solid var(--border);border-top-color:var(--accent);
+  border-radius:50%;animation:spin .6s linear infinite;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ===== Shelf (standalone view before entering a novel) ===== */
+.shelf-header{
+  background:var(--card);border-bottom:1px solid var(--border);
+  padding:14px 28px;display:flex;align-items:center;justify-content:space-between;
+  transition:background .3s,border-color .3s;
+}
+.shelf-header h1{font-size:18px;font-weight:700;color:var(--accent)}
+.shelf-grid{
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));
+  gap:16px;padding:24px;max-width:1100px;margin:0 auto;
+}
+.book-card{
+  background:var(--card);border-radius:8px;border:1px solid var(--border);
+  overflow:hidden;cursor:pointer;transition:all .2s;box-shadow:var(--shadow);
+  position:relative;
+}
+.book-card:hover{transform:translateY(-3px);box-shadow:var(--shadow-lg)}
+.book-del{position:absolute;top:6px;right:6px;width:24px;height:24px;border:none;border-radius:50%;background:rgba(0,0,0,.35);color:#fff;font-size:11px;cursor:pointer;opacity:0;transition:opacity .2s;display:flex;align-items:center;justify-content:center;z-index:2;line-height:1}
+.book-card:hover .book-del{opacity:1}
+.book-del:hover{background:var(--red)}
+.book-cover{
+  height:90px;display:flex;align-items:center;justify-content:center;
+  font-size:22px;color:#fff;position:relative;
+}
+.book-cover .genre-tag{
+  position:absolute;top:8px;right:8px;font-size:10px;
+  padding:2px 8px;border-radius:3px;background:rgba(255,255,255,0.2);color:#fff;
+}
+.book-info{padding:12px 14px}
+.book-info h3{font-size:15px;font-weight:600;margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.book-meta{font-size:11px;color:var(--text3);margin-bottom:8px}
+.book-progress{height:4px;background:var(--border);border-radius:2px;overflow:hidden}
+.book-progress-bar{height:100%;background:var(--green);border-radius:2px;transition:width .3s}
+
+.cover-xiuxian{background:linear-gradient(135deg,#3a1c71,#d76d77,#ffaf7b)}
+.cover-dushi{background:linear-gradient(135deg,#1a1a2e,#16213e,#0f3460)}
+.cover-kehuan{background:linear-gradient(135deg,#0f2027,#203a43,#2c5364)}
+
+.empty-shelf{text-align:center;padding:80px 20px;color:var(--text3)}
+.empty-shelf h3{font-size:18px;color:var(--text2);margin:12px 0 6px}
+
+/* ===== Reading Mode ===== */
+#readerView.reading-mode .panel-left{display:none}
+#readerView.reading-mode .panel-middle{max-width:820px;margin:0 auto}
+
+/* ===== Responsive ===== */
+@media(max-width:900px){
+  .panel-left{width:220px;min-width:220px}
+}
+@media(max-width:640px){
+  .panel-left{display:none}
+  .panel-left.open{display:flex;position:fixed;inset:0;z-index:60;width:100%;min-width:100%}
+  .reader-area{padding:24px 16px 60px}
+  .chapter-body{font-size:17px}
+  .shelf-grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;padding:12px}
+  .middle-topbar{padding:8px 12px;gap:6px}
+  .middle-topbar .novel-title{font-size:13px}
+}
+.trash-item{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:10px 0;border-bottom:1px solid var(--border);
+}
+.trash-item:last-child{border-bottom:none}
+.trash-item-title{font-size:13px;font-weight:500;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.trash-item-meta{font-size:11px;color:var(--text3);margin-top:2px}
+</style>
+</head>
+<body class="light">
+
+<!-- ===== SHELF VIEW ===== -->
+<div id="shelfView">
+  <div class="shelf-header">
+    <h1>📖 AI Novel OS</h1>
+    <div style="display:flex;gap:8px;align-items:center">
+      <button class="btn btn-ghost btn-sm" onclick="showTrash()" title="回收站">🗑️</button>
+      <button class="btn btn-outline btn-sm" onclick="cycleTheme()" id="themeLabel" title="切换主题">☀️ 日间</button>
+      <button class="btn btn-primary btn-sm" onclick="showCreateModal()">+ 新建小说</button>
+    </div>
+  </div>
+  <div class="shelf-grid" id="shelfGrid"></div>
+  <div class="empty-shelf" id="emptyShelf">
+    <div style="font-size:56px">📚</div>
+    <h3>书架空空如也</h3>
+    <p style="color:var(--text3);font-size:13px">点击「新建小说」开始创作</p>
+  </div>
+</div>
+
+<!-- ===== READER VIEW ===== -->
+<div id="readerView" class="hidden">
+  <div class="app">
+    <!-- LEFT: TOC -->
+    <div class="panel-left" id="tocPanel">
+      <div class="panel-left-header">
+        <div class="panel-left-titlebar">
+          <button class="btn btn-ghost btn-xs" onclick="toggleToc()">✕</button>
+          <h2 id="tocTitle">目录</h2>
+          <span class="panel-left-badge" id="tocBadge">0</span>
+        </div>
+      </div>
+      <div class="toc-list" id="tocList"></div>
+    </div>
+
+    <!-- MIDDLE: Content -->
+    <div class="panel-middle">
+      <div class="middle-topbar">
+        <button class="btn btn-ghost btn-sm" onclick="backToShelf()">← 书架</button>
+        <button class="btn btn-ghost btn-xs" onclick="toggleToc()">☰</button>
+        <span class="novel-title" id="readerTitle"></span>
+        <span class="progress-tag" id="readerProgress"></span>
+        <button class="btn btn-ghost btn-xs" onclick="changeFontSize(-1)" title="缩小字号">A-</button>
+        <button class="btn btn-ghost btn-xs" onclick="changeFontSize(1)" title="放大字号">A+</button>
+        <button class="btn btn-ghost btn-xs" onclick="toggleReadingMode()" id="readingModeBtn" title="阅读模式">📖</button>
+        <button class="btn btn-outline btn-sm" id="btnGenerate" onclick="generateChapter()">下一章</button>
+        <button class="btn btn-primary btn-sm" id="btnGenerateAll" onclick="generateAll()">全部生成</button>
+      </div>
+      <div class="middle-content" id="readerContent">
+        <div class="reader-placeholder">← 从左侧目录选择章节开始阅读</div>
+      </div>
+    </div>
+
+    <!-- RIGHT: Debug (gone in Phase 5) -->
+  </div>
+</div>
+
+<!-- ===== FLOATING BUTTONS ===== -->
+<button class="theme-toggle" id="themeBtn" onclick="cycleTheme()" title="切换主题">☀️</button>
+
+<!-- ===== CREATE MODAL ===== -->
+<div class="modal-overlay hidden" id="createModal">
+  <div class="modal" style="width:580px">
+    <div class="modal-header" id="createModalTitle">新建小说 · 抽卡立项</div>
+    <div class="modal-body" id="createModalBody">
+      <!-- Step 1: Input -->
+      <div id="createStepInput">
+        <div class="form-group"><label>创意种子（可选）</label><textarea id="inputSeed" placeholder="简单描述你的故事方向，或留空随机生成...&#10;例如：一个平凡少年的修仙成长之路" style="min-height:50px"></textarea></div>
+        <div style="font-size:12px;color:var(--text3)">留空种子将随机生成流派和题材</div>
+      </div>
+      <!-- Step 2: Card Draw -->
+      <div id="createStepCards" class="hidden">
+        <div style="display:flex;flex-direction:column;gap:10px">
+          <!-- World Card -->
+          <div style="display:flex;align-items:center;gap:10px;padding:10px;background:var(--panel);border-radius:8px;border:1px solid var(--border-light)">
+            <div style="font-size:11px;font-weight:600;color:var(--accent);min-width:55px">🌍 世界观</div>
+            <div style="flex:1;font-size:12px;color:var(--text2);line-height:1.5" id="cardWorldDesc">—</div>
+            <button class="btn btn-outline btn-xs" onclick="reshuffleCard('world')" id="btnReshuffleWorld">换一批</button>
+          </div>
+          <!-- Character Card -->
+          <div style="display:flex;align-items:center;gap:10px;padding:10px;background:var(--panel);border-radius:8px;border:1px solid var(--border-light)">
+            <div style="font-size:11px;font-weight:600;color:var(--accent);min-width:55px">👤 主角</div>
+            <div style="flex:1;font-size:12px;color:var(--text2);line-height:1.5" id="cardCharDesc">—</div>
+            <button class="btn btn-outline btn-xs" onclick="reshuffleCard('character')" id="btnReshuffleChar">换一批</button>
+          </div>
+          <!-- Golden Finger Card -->
+          <div style="display:flex;align-items:center;gap:10px;padding:10px;background:var(--panel);border-radius:8px;border:1px solid var(--border-light)">
+            <div style="font-size:11px;font-weight:600;color:var(--accent);min-width:55px">💎 金手指</div>
+            <div style="flex:1;font-size:12px;color:var(--text2);line-height:1.5" id="cardFingerDesc">—</div>
+            <button class="btn btn-outline btn-xs" onclick="reshuffleCard('golden_finger')" id="btnReshuffleFinger">换一批</button>
+          </div>
+        </div>
+      </div>
+      <!-- Step 3: Proposal Preview -->
+      <div id="createStepProposal" class="hidden" style="max-height:360px;overflow-y:auto">
+        <div style="font-size:18px;font-weight:700;text-align:center;color:var(--accent);margin-bottom:10px" id="propTitle"></div>
+        <div style="font-size:13px;color:var(--text2);line-height:1.7;margin-bottom:10px;padding:10px;background:var(--panel);border-radius:6px" id="propBlurb"></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;font-size:12px">
+          <div><span style="font-weight:600;color:var(--accent)">分类：</span><span id="propGenre"></span></div>
+          <div><span style="font-weight:600;color:var(--accent)">主角：</span><span id="propProtagonist"></span></div>
+          <div style="grid-column:1/3"><span style="font-weight:600;color:var(--accent)">金手指：</span><span id="propGoldenFinger"></span></div>
+          <div style="grid-column:1/3"><span style="font-weight:600;color:var(--accent)">目标读者：</span><span id="propAudience"></span></div>
+        </div>
+        <div style="font-size:12px;margin-bottom:8px"><span style="font-weight:600;color:var(--accent)">世界观：</span><span id="propWorld" style="color:var(--text2)"></span></div>
+        <div style="font-size:12px;margin-bottom:8px"><span style="font-weight:600;color:var(--accent)">核心爽点：</span><span id="propPleasures" style="color:var(--text2)"></span></div>
+        <div style="font-size:12px;margin-bottom:8px"><span style="font-weight:600;color:var(--accent)">卖点：</span><span id="propSelling" style="color:var(--text2)"></span></div>
+        <div class="form-group" style="margin-top:10px;margin-bottom:0">
+          <label>章节数</label>
+          <input id="inputChapters" type="number" value="30" min="5" max="100">
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer" id="createModalFooter">
+      <button class="btn btn-ghost" id="btnCancelCreate" onclick="hideCreateModal()">取消</button>
+      <button class="btn btn-ghost hidden" id="btnBackToInput" onclick="backToInput()">← 返回</button>
+      <button class="btn btn-primary" id="btnDrawCards" onclick="drawProposalCards()">开始抽卡</button>
+      <button class="btn btn-primary hidden" id="btnGenerateProposal" onclick="generateProposalFromCards()">生成立项书</button>
+      <button class="btn btn-primary hidden" id="btnConfirmBook" onclick="confirmCreateNovel()">确认建书</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== TRASH MODAL ===== -->
+<div class="modal-overlay hidden" id="trashModal" onclick="if(event.target===this)hideTrash()">
+  <div class="modal-box" style="max-width:500px">
+    <div class="modal-header">
+      <h3>🗑️ 回收站</h3>
+      <button class="btn btn-ghost btn-xs" onclick="hideTrash()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div id="trashList"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline btn-sm" onclick="hideTrash()">关闭</button>
+      <button class="btn btn-danger btn-sm" id="btnEmptyTrash" onclick="emptyTrash()">清空回收站</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== CARD DETAIL OVERLAY ===== -->
+<div class="card-draw-overlay hidden" id="cardOverlay" onclick="closeCardDraw(event)">
+  <div class="card-draw-panel" onclick="event.stopPropagation()">
+    <div class="cdp-header">
+      <span>🎴 抽卡系统</span>
+      <button class="btn btn-ghost btn-xs" onclick="closeCardDrawBtn()">✕</button>
+    </div>
+    <div class="cdp-tabs">
+      <div class="cdp-tab active" data-cardtab="draw" onclick="switchCardTab('draw')">抽卡</div>
+      <div class="cdp-tab" data-cardtab="inventory" onclick="switchCardTab('inventory')">卡牌库</div>
+    </div>
+    <div class="cdp-content" id="cardDrawContent">
+      <div id="cardDrawView">
+        <div class="cdp-draw-section">
+          <div class="cdp-draw-type">
+            <div class="cdp-draw-type-label">世界观</div>
+            <div class="cdp-draw-type-desc">随机抽取世界设定，包括规则和地点</div>
+            <button class="btn btn-primary btn-sm" onclick="drawCardPool('world')">抽卡 ×3</button>
+          </div>
+          <div class="cdp-draw-type">
+            <div class="cdp-draw-type-label">角色</div>
+            <div class="cdp-draw-type-desc">随机抽取角色，包括主角、导师、红颜等</div>
+            <button class="btn btn-primary btn-sm" onclick="drawCardPool('character')">抽卡 ×5</button>
+          </div>
+          <div class="cdp-draw-type">
+            <div class="cdp-draw-type-label">金手指</div>
+            <div class="cdp-draw-type-desc">随机抽取主角的金手指能力</div>
+            <button class="btn btn-primary btn-sm" onclick="drawCardPool('golden_finger')">抽卡 ×3</button>
+          </div>
+        </div>
+        <div style="text-align:center;margin-top:12px">
+          <button class="btn btn-outline btn-sm" onclick="drawCardPool('all')">一键全抽</button>
+        </div>
+        <div class="cdp-result" id="cdpResult"></div>
+      </div>
+      <div id="cardInventoryView" class="hidden">
+        <div class="cdp-inventory" id="cardInventory"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== CARD FLIP MODAL ===== -->
+<div class="card-draw-overlay hidden" id="cardFlipModal" onclick="closeCardFlip(event)">
+  <div class="card-draw-card" onclick="event.stopPropagation();flipCard()">
+    <div class="card-inner" id="cardInner">
+      <div class="card-front">
+        <div class="card-icon">🎴</div>
+        <div class="card-hint">点击翻开</div>
+      </div>
+      <div class="card-back" id="cardBack"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===== State =====
+let currentPid = null, currentData = null, currentCh = null;
+let currentTheme = 'light';
+let fontSize = 18;  // Default reading font size
+let batchCancelled = false;
+const themes = ['light','sepia','dark'];
+const themeIcons = {light:'☀️',sepia:'📜',dark:'🌙'};
+const themeLabels = {light:'日间',sepia:'羊皮纸',dark:'夜间'};
+
+// ===== API =====
+async function api(path, opts={}){
+  const res = await fetch(path, {
+    headers:{'Content-Type':'application/json'},
+    ...opts,
+    body: opts.body ? JSON.stringify(opts.body) : undefined
+  });
+  if(!res.ok){ const e = await res.text(); throw new Error(e) }
+  return res.json();
+}
+function toast(msg, type='info'){
+  const t = document.createElement('div');
+  t.className = `toast ${type}`;
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(()=>{t.style.opacity='0';t.style.transition='opacity .3s';setTimeout(()=>t.remove(),300)},2500);
+}
+function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+
+// ===== Theme =====
+function cycleTheme(){
+  const idx = themes.indexOf(currentTheme);
+  currentTheme = themes[(idx+1)%3];
+  document.body.className = currentTheme;
+  document.getElementById('themeBtn').textContent = themeIcons[currentTheme];
+  document.getElementById('themeLabel').textContent = themeIcons[currentTheme]+' '+themeLabels[currentTheme];
+}
+
+// ===== Shelf =====
+async function loadShelf(){
+  try{
+    const projects = await api('/list_projects');
+    const grid = document.getElementById('shelfGrid'), empty = document.getElementById('emptyShelf');
+    if(!projects.length){ grid.innerHTML=''; empty.classList.remove('hidden'); return; }
+    empty.classList.add('hidden');
+    const gc={'修仙':'cover-xiuxian','都市':'cover-dushi','科幻':'cover-kehuan'};
+    const ge={'修仙':'🏔️','都市':'🏙️','科幻':'🚀'};
+    grid.innerHTML = projects.map(p=>{
+      const pct = p.total_chapters_planned>0 ? Math.round(p.current_chapter/p.total_chapters_planned*100) : 0;
+      return `<div class="book-card">
+        <div class="book-cover ${gc[p.genre]||'cover-xiuxian'}" onclick="openNovel('${p.project_id}')">
+          <span>${ge[p.genre]||'📖'}</span>
+          <span class="genre-tag">${p.genre||'未知'}</span>
+        </div>
+        <div class="book-info" onclick="openNovel('${p.project_id}')">
+          <h3>${esc(p.title)}</h3>
+          <div class="book-meta">第${p.current_chapter}/${p.total_chapters_planned}章 · ${pct}%</div>
+          <div class="book-progress"><div class="book-progress-bar" style="width:${pct}%"></div></div>
+        </div>
+        <button class="book-del" onclick="event.stopPropagation();trashProject('${p.project_id}','${esc(p.title)}')" title="删除到回收站">✕</button>
+      </div>`;
+    }).join('');
+  }catch(e){toast('加载书架失败: '+e.message,'err')}
+}
+
+// ===== Novel Operations =====
+async function openNovel(pid){
+  currentPid = pid; currentCh = null;
+  document.getElementById('shelfView').classList.add('hidden');
+  document.getElementById('readerView').classList.remove('hidden');
+  document.getElementById('readerContent').innerHTML = '<div class="reader-placeholder">加载中...</div>';
+  await refreshReader();
+  // Auto-open last chapter
+  if(currentData && currentData.chapters_full?.length > 0){
+    loadChapter(currentData.chapters_full.length);
+  }
+}
+function backToShelf(){
+  currentPid = null; currentData = null; currentCh = null;
+  document.getElementById('readerView').classList.add('hidden');
+  document.getElementById('shelfView').classList.remove('hidden');
+  document.getElementById('readerView').classList.remove('reading-mode');
+  loadShelf();
+}
+async function refreshReader(){
+  if(!currentPid) return;try{
+    currentData = await api(`/get_state?project_id=${currentPid}`);
+    renderReader();
+  }catch(e){toast('加载失败: '+e.message,'err')}
+}
+
+// ===== Trash Bin =====
+async function trashProject(pid, title){
+  if(!confirm(`将「${title}」移动到回收站？\n可在回收站中还原。`)) return;
+  try{
+    await api(`/trash_project?project_id=${pid}`,{method:'POST'});
+    toast(`「${title}」已移动到回收站`,'info');
+    loadShelf();
+  }catch(e){toast('删除失败: '+e.message,'err')}
+}
+async function showTrash(){
+  document.getElementById('trashModal').classList.remove('hidden');
+  const list = document.getElementById('trashList'), btn = document.getElementById('btnEmptyTrash');
+  list.innerHTML = '<div style="text-align:center;padding:20px;color:var(--text3)">加载中...</div>';
+  try{
+    const items = await api('/list_trash');
+    if(!items.length){
+      list.innerHTML = '<div style="text-align:center;padding:40px;color:var(--text3)">🗑️ 回收站是空的</div>';
+      btn.disabled = true; return;
+    }
+    btn.disabled = false;
+    list.innerHTML = items.map(p=>`<div class="trash-item">
+      <div class="trash-item-info">
+        <div class="trash-item-title">${esc(p.title)}</div>
+        <div class="trash-item-meta">${p.genre||''} · 第${p.current_chapter}/${p.total_chapters_planned}章</div>
+      </div>
+      <div style="display:flex;gap:6px">
+        <button class="btn btn-outline btn-xs" onclick="restoreProject('${p.project_id}')">还原</button>
+        <button class="btn btn-danger btn-xs" onclick="deleteForever('${p.project_id}','${esc(p.title)}')">永久删除</button>
+      </div>
+    </div>`).join('');
+  }catch(e){list.innerHTML = '<div style="color:var(--red)">加载回收站失败: '+e.message+'</div>'}
+}
+function hideTrash(){
+  document.getElementById('trashModal').classList.add('hidden');
+}
+async function restoreProject(pid){
+  try{
+    await api(`/restore_project?project_id=${pid}`,{method:'POST'});
+    toast('项目已还原','ok');
+    showTrash(); loadShelf();
+  }catch(e){toast('还原失败: '+e.message,'err')}
+}
+async function deleteForever(pid, title){
+  if(!confirm(`确定永久删除「${title}」？此操作不可恢复！`)) return;
+  try{
+    await api(`/delete_forever?project_id=${pid}`,{method:'POST'});
+    toast('已永久删除','info');
+    showTrash(); loadShelf();
+  }catch(e){toast('删除失败: '+e.message,'err')}
+}
+async function emptyTrash(){
+  if(!confirm('确定清空回收站？所有项目将永久删除，不可恢复！')) return;
+  const btn = document.getElementById('btnEmptyTrash');
+  btn.disabled = true; btn.textContent='清空中...';
+  try{
+    const r = await api('/empty_trash',{method:'POST'});
+    toast(`已清空 ${r.count} 个项目`,'info');
+    showTrash(); loadShelf();
+  }catch(e){toast('清空失败: '+e.message,'err')}
+  btn.disabled = false; btn.textContent='清空回收站';
+}
+
+function changeFontSize(delta){
+  fontSize = Math.max(14, Math.min(24, fontSize + delta));
+  if(currentCh) loadChapter(currentCh);
+}
+
+function toggleReadingMode(){
+  const rv = document.getElementById('readerView');
+  const lp = document.getElementById('tocPanel');
+  const btn = document.getElementById('readingModeBtn');
+  rv.classList.toggle('reading-mode');
+  if(rv.classList.contains('reading-mode')){
+    lp.style.display = 'none';
+    btn.textContent = '✕'; btn.title = '退出阅读模式';
+  }else{
+    lp.style.display = '';
+    btn.textContent = '📖'; btn.title = '阅读模式';
+  }
+}
+function renderReader(){
+  const d = currentData;
+  document.getElementById('readerTitle').textContent = d.title;
+  document.getElementById('tocTitle').textContent = d.title;
+  const pct = d.total_chapters_planned>0 ? Math.round(d.current_chapter/d.total_chapters_planned*100) : 0;
+  document.getElementById('readerProgress').textContent = `${d.current_chapter}/${d.total_chapters_planned} (${pct}%)`;
+
+  const chs = d.chapters_full||[];
+  document.getElementById('tocBadge').textContent = chs.length;
+  document.getElementById('tocList').innerHTML = chs.length===0
+    ? '<div class="toc-empty">暂无章节<br>点击「下一章」开始</div>'
+    : chs.map(c=>`<div class="toc-item${currentCh===c.index?' active':''}" onclick="loadChapter(${c.index})">
+        <span class="toc-num">第${c.index}章</span>
+        <span class="toc-title">${esc(c.title||'')}</span>
+      </div>`).join('');
+
+  const done = d.current_chapter >= d.total_chapters_planned;
+  const btn = document.getElementById('btnGenerate');
+  const btnAll = document.getElementById('btnGenerateAll');
+  if(done){
+    btn.textContent = '已完结'; btn.disabled = true;
+    btnAll.textContent = '已完结'; btnAll.disabled = true;
+  }else{
+    btn.textContent = '下一章'; btn.disabled = false;
+    btnAll.textContent = '全部生成'; btnAll.disabled = false;
+  }
+  if(currentCh !== null) loadChapter(currentCh);
+}
+
+function loadChapter(idx){
+  currentCh = idx;
+  const full = (currentData.chapters_full||[]).find(c=>c.index===idx);
+  const area = document.getElementById('readerContent');
+  if(!full){ area.innerHTML = '<div class="reader-placeholder">章节内容加载失败</div>'; return; }
+
+  const paras = full.content.split('\n').filter(l=>l.trim()).map(l=>`<p>${esc(l)}</p>`).join('\n');
+  const total = (currentData.chapters_full||[]).length;
+  const hasPrev = idx > 1, hasNext = idx < total;
+  const canGenerate = idx >= total && currentData.current_chapter < currentData.total_chapters_planned;
+
+  area.innerHTML = `
+    <div class="reader-area">
+      <div class="chapter-header">
+        <div class="ch-label">第 ${idx} 章</div>
+        <h2>${esc(full.title||'')}</h2>
+      </div>
+      <div class="chapter-body" style="font-size:${fontSize}px">${paras}</div>
+      <div class="pagination">
+        <button class="page-btn" onclick="loadChapter(${idx-1})" ${hasPrev?'':'disabled'}>← 上一章</button>
+        <span class="page-info">${idx} / ${total}</span>
+        <button class="page-btn" onclick="${hasNext?`loadChapter(${idx+1})`:(canGenerate?'generateChapter()':'')}" ${hasNext||canGenerate?'':'disabled'}>${hasNext?'下一章 →':(canGenerate?'生成下一章 →':'已到末尾')}</button>
+      </div>
+      ${canGenerate ? `<div style="text-align:center;padding:16px 0 32px;color:var(--text3);font-size:13px">已读完所有已生成章节 · <a href="javascript:generateChapter()" style="color:var(--accent);cursor:pointer;text-decoration:underline">点此生成下一章</a></div>` : ''}
+    </div>`;
+  area.scrollTop = 0;
+
+  document.querySelectorAll('.toc-item').forEach(el=>el.classList.remove('active'));
+  document.querySelectorAll('.toc-item').forEach(el=>{
+    if(el.querySelector('.toc-num')?.textContent===`第${idx}章`){
+      el.classList.add('active');
+      el.scrollIntoView({block:'nearest'});
+    }
+  });
+}
+
+async function generateChapter(){
+  const btn = document.getElementById('btnGenerate');
+  btn.disabled = true; btn.innerHTML = '<span class="spinner"></span>';
+  try{
+    const r = await api(`/generate_next_chapter?project_id=${currentPid}`,{method:'POST'});
+    toast(`第${r.chapter_index}章生成完成`, 'ok');
+    await refreshReader();
+    if(r.chapter_index) loadChapter(r.chapter_index);
+  }catch(e){ toast('生成失败: '+e.message,'err'); btn.disabled = false; btn.textContent = '下一章'; }
+}
+
+async function generateAll(){
+  const remaining = currentData.total_chapters_planned - currentData.current_chapter;
+  if(!confirm(`确定生成全部 ${remaining} 章？\n可在生成过程中点击「取消」停止。`)) return;
+  batchCancelled = false;
+  const btn = document.getElementById('btnGenerateAll'), btnN = document.getElementById('btnGenerate');
+  btn.disabled = true; btnN.disabled = true;
+  btn.innerHTML = '启动中...';
+  showBatchProgress();
+  try{
+    // Start server-side batch generation
+    const task = await api(`/generate_all?project_id=${currentPid}`,{method:'POST'});
+    if(task.done){ toast(task.message,'ok'); return; }
+
+    // Poll progress
+    let done = false;
+    while(!done && !batchCancelled){
+      await new Promise(r => setTimeout(r, 1500));
+      const st = await api(`/batch_status?project_id=${currentPid}`);
+      updateBatchProgress(st.current, st.total, `正在生成第${st.current+1}章... (${st.current}/${st.total})`);
+      if(!st.running || st.cancelled || st.status==='completed' || st.status==='error') done = true;
+      if(st.status==='error'){ toast('批量生成出错: '+st.error,'err'); break; }
+      if(st.cancelled){ toast('批量生成已取消','info'); break; }
+    }
+    // Refresh final state
+    currentData = await api(`/get_state?project_id=${currentPid}`);
+    renderReader();
+    if(currentData.current_chapter > 0) loadChapter(currentData.current_chapter);
+    if(!batchCancelled) toast(`全部生成完毕! (共${currentData.current_chapter}章)`, 'ok');
+  }catch(e){ toast('批量生成失败: '+e.message,'err') }
+  hideBatchProgress();
+  btn.textContent = '全部生成'; btnN.textContent = '下一章';
+  btn.disabled = false; btnN.disabled = false;
+  batchCancelled = false;
+}
+
+function showBatchProgress(){
+  const area = document.getElementById('readerContent');
+  area.innerHTML = `<div class="reader-placeholder" id="batchProgress">
+    <div style="font-size:18px;font-weight:600;margin-bottom:12px">批量生成中...</div>
+    <div style="width:300px;height:8px;background:var(--border);border-radius:4px;overflow:hidden;margin-bottom:8px">
+      <div id="batchProgressBar" style="height:100%;background:var(--green);border-radius:4px;width:0%;transition:width .3s"></div>
+    </div>
+    <div style="font-size:13px;color:var(--text3)" id="batchProgressText">准备中...</div>
+    <div style="font-size:12px;color:var(--text3);margin-top:4px" id="batchProgressDetail"></div>
+    <button class="btn btn-outline btn-sm" style="margin-top:14px" onclick="cancelBatch()">取消生成</button>
+  </div>`;
+}
+
+function updateBatchProgress(done, total, detail){
+  const bar = document.getElementById('batchProgressBar');
+  const text = document.getElementById('batchProgressText');
+  const det = document.getElementById('batchProgressDetail');
+  if(bar) bar.style.width = `${Math.round((done)/total*100)}%`;
+  if(text) text.textContent = `${done} / ${total}`;
+  if(det) det.textContent = detail;
+}
+
+function hideBatchProgress(){
+  const el = document.getElementById('batchProgress');
+  if(el) el.remove();
+}
+
+async function cancelBatch(){
+  batchCancelled = true;
+  try{ await api(`/batch_cancel?project_id=${currentPid}`,{method:'POST'}); }
+  catch(e){ /* ignore */ }
+}
+
+// ===== TOC toggle =====
+function toggleToc(){
+  document.getElementById('tocPanel').classList.toggle('open');
+}
+
+// ===== Create Modal: Card Draw + Proposal Flow =====
+let currentProposal = null;
+let currentCards = {world: null, character: null, golden_finger: null};
+
+function showCreateModal(){
+  currentProposal = null;
+  currentCards = {world: null, character: null, golden_finger: null};
+  // Show step 1 (input), hide steps 2 & 3
+  document.getElementById('createStepInput').classList.remove('hidden');
+  document.getElementById('createStepCards').classList.add('hidden');
+  document.getElementById('createStepProposal').classList.add('hidden');
+  // Show only relevant buttons
+  document.getElementById('btnDrawCards').classList.remove('hidden');
+  document.getElementById('btnGenerateProposal').classList.add('hidden');
+  document.getElementById('btnConfirmBook').classList.add('hidden');
+  document.getElementById('btnBackToInput').classList.add('hidden');
+  document.getElementById('btnCancelCreate').classList.remove('hidden');
+  document.getElementById('createModalTitle').textContent = '新建小说 · 抽卡立项';
+  document.getElementById('createModal').classList.remove('hidden');
+  document.getElementById('inputSeed').focus();
+}
+function hideCreateModal(){ document.getElementById('createModal').classList.add('hidden'); }
+
+async function drawProposalCards(){
+  const seed = document.getElementById('inputSeed').value.trim() || '随机创作';
+  const btn = document.getElementById('btnDrawCards');
+  const orig = btn.textContent;
+  btn.disabled = true; btn.innerHTML = '<span class="spinner"></span>';
+  try{
+    const p = await api('/generate_proposal',{method:'POST',body:{seed}});
+    currentProposal = p;
+    currentCards.world = p.world_card;
+    currentCards.character = p.character_card;
+    currentCards.golden_finger = p.golden_finger_card;
+    // Fill card descriptions
+    fillCardDisplay();
+    // Switch to step 2
+    document.getElementById('createStepInput').classList.add('hidden');
+    document.getElementById('createStepCards').classList.remove('hidden');
+    document.getElementById('btnDrawCards').classList.add('hidden');
+    document.getElementById('btnGenerateProposal').classList.remove('hidden');
+    document.getElementById('btnBackToInput').classList.remove('hidden');
+    document.getElementById('createModalTitle').textContent = '抽卡 · 点击换一批直到满意';
+    toast('抽卡完成！点「生成立项书」查看详情', 'ok');
+  }catch(e){ toast('抽卡失败: '+e.message,'err') }
+  btn.disabled = false; btn.textContent = orig;
+}
+
+function fillCardDisplay(){
+  if(currentCards.world){
+    const w = currentCards.world;
+    document.getElementById('cardWorldDesc').innerHTML =
+      `<b>${esc(w.name)}</b> [${w.rarity_name}] — ${esc((w.description||'').substring(0,60))}`;
+  }
+  if(currentCards.character){
+    const c = currentCards.character;
+    document.getElementById('cardCharDesc').innerHTML =
+      `<b>${esc(c.name)}</b> [${c.rarity_name}] — ${esc(c.role||'')} · ${esc((c.background||'').substring(0,40))}`;
+  }
+  if(currentCards.golden_finger){
+    const g = currentCards.golden_finger;
+    document.getElementById('cardFingerDesc').innerHTML =
+      `<b>${esc(g.name)}</b> [${g.rarity_name}] — ${esc((g.description||'').substring(0,50))}`;
+  }
+}
+
+async function reshuffleCard(section){
+  const seed = document.getElementById('inputSeed').value.trim() || '随机创作';
+  const genre = currentProposal?.genre || '';
+  const btn = document.getElementById(section==='world'?'btnReshuffleWorld':section==='character'?'btnReshuffleChar':'btnReshuffleFinger');
+  btn.disabled = true; btn.innerHTML = '<span class="spinner"></span>';
+  try{
+    const r = await api('/proposal_reshuffle',{method:'POST',body:{seed,genre,section}});
+    if(section === 'world'){
+      currentCards.world = r.card;
+      currentProposal.world_setting = r.world_setting;
+      currentProposal.world_card = r.card;
+    }else if(section === 'character'){
+      currentCards.character = r.card;
+      currentProposal.protagonist = r.protagonist;
+      currentProposal.character_card = r.card;
+    }else if(section === 'golden_finger'){
+      currentCards.golden_finger = r.card;
+      currentProposal.golden_finger = r.golden_finger;
+      currentProposal.golden_finger_card = r.card;
+    }
+    fillCardDisplay();
+  }catch(e){ toast('换一批失败: '+e.message,'err') }
+  btn.disabled = false; btn.textContent = '换一批';
+}
+
+function backToInput(){
+  // Go back to seed input
+  document.getElementById('createStepInput').classList.remove('hidden');
+  document.getElementById('createStepCards').classList.add('hidden');
+  document.getElementById('createStepProposal').classList.add('hidden');
+  document.getElementById('btnDrawCards').classList.remove('hidden');
+  document.getElementById('btnGenerateProposal').classList.add('hidden');
+  document.getElementById('btnConfirmBook').classList.add('hidden');
+  document.getElementById('btnBackToInput').classList.add('hidden');
+  document.getElementById('btnCancelCreate').classList.remove('hidden');
+  document.getElementById('createModalTitle').textContent = '新建小说 · 抽卡立项';
+}
+
+async function generateProposalFromCards(){
+  // The proposal was already generated; just show the preview step
+  const p = currentProposal;
+  document.getElementById('propTitle').textContent = p.title;
+  document.getElementById('propBlurb').textContent = p.blurb;
+  document.getElementById('propGenre').textContent = p.genre;
+  document.getElementById('propProtagonist').textContent =
+    `${p.protagonist.name}（${p.protagonist.personality}）`;
+  document.getElementById('propGoldenFinger').textContent = p.golden_finger;
+  document.getElementById('propAudience').textContent = p.target_audience;
+  document.getElementById('propWorld').textContent = p.world_setting;
+  document.getElementById('propPleasures').textContent = p.core_pleasures.join(' · ');
+  document.getElementById('propSelling').textContent = p.selling_points.join(' · ');
+  document.getElementById('inputChapters').value = p.estimated_chapters || 30;
+  // Switch to step 3
+  document.getElementById('createStepCards').classList.add('hidden');
+  document.getElementById('createStepProposal').classList.remove('hidden');
+  document.getElementById('btnGenerateProposal').classList.add('hidden');
+  document.getElementById('btnConfirmBook').classList.remove('hidden');
+  document.getElementById('btnBackToInput').classList.remove('hidden');
+  document.getElementById('createModalTitle').textContent = `立项书 · 《${p.title}》`;
+}
+
+async function confirmCreateNovel(){
+  if(!currentProposal) return;
+  const chapters = parseInt(document.getElementById('inputChapters').value)||30;
+  const seed = document.getElementById('inputSeed').value.trim() || '随机创作';
+  const btn = document.getElementById('btnConfirmBook');
+  btn.disabled = true; btn.innerHTML = '<span class="spinner"></span>';
+  try{
+    const r = await api('/start_project',{method:'POST',body:{
+      title: currentProposal.title,
+      seed: seed,
+      total_chapters: chapters,
+    }});
+    toast(`「${r.title}」建书成功`, 'ok');
+    hideCreateModal();
+    document.getElementById('inputSeed').value=''; document.getElementById('inputChapters').value='30';
+    btn.disabled = false; btn.textContent = '确认建书';
+    await loadShelf(); openNovel(r.project_id);
+  }catch(e){ toast('建书失败: '+e.message,'err'); btn.disabled = false; btn.textContent = '确认建书'; }
+}
+
+// ===== Keyboard =====
+let cardInventory = [];
+let cardTab = 'draw';
+let currentDrawCards = [];
+const cardIcons = {world:'🌍',character:'👤',golden_finger:'💎'};
+const cardTypeNames = {world:'世界观',character:'角色',golden_finger:'金手指'};
+
+function openCardDraw(){
+  document.getElementById('cardOverlay').classList.remove('hidden');
+  switchCardTab('draw');
+  renderInventory();
+}
+
+function closeCardDrawBtn(){
+  document.getElementById('cardOverlay').classList.add('hidden');
+}
+
+function closeCardDraw(e){
+  if(e.target === document.getElementById('cardOverlay')){
+    document.getElementById('cardOverlay').classList.add('hidden');
+  }
+}
+
+function switchCardTab(tab){
+  cardTab = tab;
+  document.querySelectorAll('.cdp-tab').forEach(t=>t.classList.remove('active'));
+  document.querySelector(`.cdp-tab[data-cardtab="${tab}"]`)?.classList.add('active');
+  document.getElementById('cardDrawView').classList.toggle('hidden', tab !== 'draw');
+  document.getElementById('cardInventoryView').classList.toggle('hidden', tab !== 'inventory');
+  if(tab === 'inventory') renderInventory();
+}
+
+async function drawCardPool(pool){
+  const genre = currentData?.genre || '修仙';
+  const btn = event.target;
+  const orig = btn.textContent;
+  btn.disabled = true; btn.innerHTML = '<span class="spinner"></span>';
+
+  try{
+    let result;
+    if(pool === 'all'){
+      result = await api(`/draw_cards?genre=${genre}&world_count=3&char_count=5&finger_count=3`, {method:'POST'});
+      currentDrawCards = [];
+      // Process world cards
+      (result.world_cards||[]).forEach(c=>{
+        c._pool = 'world';
+        currentDrawCards.push(c);
+        addToInventory(c);
+      });
+      (result.character_cards||[]).forEach(c=>{
+        c._pool = 'character';
+        currentDrawCards.push(c);
+        addToInventory(c);
+      });
+      (result.golden_finger_cards||[]).forEach(c=>{
+        c._pool = 'golden_finger';
+        currentDrawCards.push(c);
+        addToInventory(c);
+      });
+    }else{
+      const ep = {world:'/draw_world_cards',character:'/draw_character_cards',golden_finger:'/draw_golden_finger_cards'}[pool];
+      const cnt = {world:3,character:5,golden_finger:3}[pool];
+      result = await api(`${ep}?genre=${genre}&count=${cnt}`, {method:'POST'});
+      currentDrawCards = (result.cards||[]).map(c=>{c._pool = pool; addToInventory(c); return c;});
+    }
+    renderDrawResult();
+  }catch(e){ toast('抽卡失败: '+e.message,'err') }
+  btn.disabled = false; btn.textContent = orig;
+}
+
+function addToInventory(card){
+  if(!cardInventory.find(c=>c.card_id===card.card_id)){
+    cardInventory.push(card);
+  }
+}
+
+function renderDrawResult(){
+  const el = document.getElementById('cdpResult');
+  if(!currentDrawCards.length){ el.innerHTML=''; return; }
+  el.innerHTML = currentDrawCards.map(c=>{
+    const icon = cardIcons[c._pool||c.card_type]||'🎴';
+    const desc = c.description || c.background || c.personality || '';
+    return `<div class="cdp-card" onclick="showCardDetail('${c.card_id}')" style="border-color:${c.rarity_color}">
+      <div class="cdp-card-rarity" style="background:${c.rarity_color}">${c.rarity_name}</div>
+      <div class="cdp-card-icon">${icon}</div>
+      <div class="cdp-card-type">${cardTypeNames[c._pool||c.card_type]||''}</div>
+      <div class="cdp-card-name">${esc(c.name)}</div>
+      <div class="cdp-card-desc">${esc(desc.substring(0,30))}${desc.length>30?'...':''}</div>
+    </div>`;
+  }).join('');
+}
+
+function renderInventory(){
+  const el = document.getElementById('cardInventory');
+  if(!cardInventory.length){
+    el.innerHTML = '<div class="cdp-empty">🎴<br>卡牌库为空<br>去「抽卡」页抽取卡牌吧</div>';
+    return;
+  }
+  // Group by type
+  const groups = {};
+  cardInventory.forEach(c=>{
+    const t = c._pool||c.card_type||'other';
+    if(!groups[t]) groups[t] = [];
+    groups[t].push(c);
+  });
+  let html = '';
+  for(const [type, cards] of Object.entries(groups)){
+    html += `<div style="width:100%"><div style="font-size:13px;font-weight:600;color:var(--accent);margin-bottom:8px">${cardTypeNames[type]||type} (${cards.length})</div></div>`;
+    html += cards.map(c=>{
+      const icon = cardIcons[type]||'🎴';
+      const desc = c.description || c.background || c.personality || '';
+      return `<div class="cdp-card" onclick="showCardDetail('${c.card_id}')" style="border-color:${c.rarity_color}">
+        <div class="cdp-card-rarity" style="background:${c.rarity_color}">${c.rarity_name}</div>
+        <div class="cdp-card-icon">${icon}</div>
+        <div class="cdp-card-name">${esc(c.name)}</div>
+        <div class="cdp-card-desc">${esc(desc.substring(0,25))}${desc.length>25?'...':''}</div>
+      </div>`;
+    }).join('');
+  }
+  el.innerHTML = html;
+}
+
+function showCardDetail(cardId){
+  const card = cardInventory.find(c=>c.card_id===cardId);
+  if(!card) return;
+  const type = card._pool||card.card_type;
+  const icon = cardIcons[type]||'🎴';
+  let detailHtml = '';
+  if(type === 'world'){
+    detailHtml = `
+      <div class="card-detail-desc">${esc(card.description)}</div>
+      <div style="font-weight:600;margin-bottom:4px;color:var(--accent)">世界规则</div>
+      <ul class="card-detail-list">${(card.world_rules||[]).map(r=>`<li>${esc(r)}</li>`).join('')}</ul>
+      <div style="font-weight:600;margin:8px 0 4px;color:var(--accent)">地点</div>
+      <ul class="card-detail-list">${Object.entries(card.locations||{}).map(([k,v])=>`<li><b>${esc(k)}</b>：${esc(v)}</li>`).join('')}</ul>`;
+  }else if(type === 'character'){
+    detailHtml = `
+      <div class="card-detail-type">${esc(card.role)} · ${esc(card.personality)}</div>
+      <div class="card-detail-desc">${esc(card.background)}</div>
+      <div style="font-weight:600;margin-bottom:4px;color:var(--accent)">目标</div>
+      <ul class="card-detail-list">${(card.goals||[]).map(g=>`<li>${esc(g)}</li>`).join('')}</ul>`;
+  }else if(type === 'golden_finger'){
+    detailHtml = `
+      <div class="card-detail-desc">${esc(card.description)}</div>
+      <div style="font-weight:600;margin-bottom:4px;color:var(--accent)">效果</div>
+      <ul class="card-detail-list">${(card.effects||[]).map(e=>`<li>${esc(e)}</li>`).join('')}</ul>`;
+  }
+  const overlay = document.createElement('div');
+  overlay.className = 'card-detail-overlay';
+  overlay.onclick = function(e){ if(e.target===overlay) overlay.remove(); };
+  overlay.innerHTML = `<div class="card-detail-card" onclick="event.stopPropagation()" style="border:2px solid ${card.rarity_color}">
+    <button class="card-detail-close" onclick="this.closest('.card-detail-overlay').remove()">✕</button>
+    <div class="card-detail-rarity" style="color:${card.rarity_color}">${card.rarity_name} · ${icon} ${cardTypeNames[type]||type}</div>
+    <div class="card-detail-name">${esc(card.name)}</div>
+    ${detailHtml}
+  </div>`;
+  document.body.appendChild(overlay);
+}
+
+// Override the old drawCard function
+function drawCard(){
+  openCardDraw();
+}
+
+function closeCardFlip(e){
+  if(e.target === document.getElementById('cardFlipModal')){
+    document.getElementById('cardFlipModal').classList.add('hidden');
+  }
+}
+
+// ===== Keyboard Events =====
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){
+    if(!document.getElementById('createModal').classList.contains('hidden')) hideCreateModal();
+    else if(!document.getElementById('cardFlipModal').classList.contains('hidden')) document.getElementById('cardFlipModal').classList.add('hidden');
+    else if(!document.getElementById('cardOverlay').classList.contains('hidden')) document.getElementById('cardOverlay').classList.add('hidden');
+  }
+  if(e.key==='ArrowLeft' && currentCh>1 && !document.getElementById('readerView').classList.contains('hidden')) loadChapter(currentCh-1);
+  if(e.key==='ArrowRight' && currentData && currentCh<(currentData.chapters_full||[]).length && !document.getElementById('readerView').classList.contains('hidden')) loadChapter(currentCh+1);
+});
+
+// ===== Init =====
+loadShelf();
+</script>
+</body>
+</html>

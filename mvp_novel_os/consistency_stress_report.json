@@ -1,0 +1,27 @@
+{
+  "project_id": "2ebe1c05",
+  "title": "修仙：轮回至尊",
+  "chapters_generated": 50,
+  "total_words": 18971,
+  "consistency_issues_found": 4,
+  "character_growth": [
+    {
+      "name": "林逸",
+      "nodes": 8,
+      "trend": "stable"
+    },
+    {
+      "name": "墨渊",
+      "nodes": 7,
+      "trend": "stable"
+    },
+    {
+      "name": "慕容烟",
+      "nodes": 6,
+      "trend": "stable"
+    }
+  ],
+  "timeline_events": 150,
+  "world_factions": 1,
+  "failures": []
+}

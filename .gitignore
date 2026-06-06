@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+*.pyo
+
+# SQLite database (ai_novel_os)
+*.db
+*.db-shm
+*.db-wal
+
+# Generated project files (mvp_novel_os)
+mvp_novel_os/projects/
